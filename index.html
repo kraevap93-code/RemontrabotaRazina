@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
@@ -280,6 +280,10 @@
                         <label for="task-description" class="block text-sm font-medium text-secondary">Описание задачи</label>
                         <textarea id="task-description" rows="3" class="mt-1 form-textarea" required></textarea>
                     </div>
+                    <div>
+                        <label for="task-media-link" class="block text-sm font-medium text-secondary">Ссылка на фото/видео</label>
+                        <input type="url" id="task-media-link" placeholder="https://..." class="mt-1 form-input">
+                    </div>
                     <button type="submit" class="btn btn-submit w-full mt-4">Добавить задачу</button>
                 </form>
             </div>
@@ -532,8 +536,11 @@
                 // 2. Filter by search date if provided
                 if (searchDateVal) {
                     tasksToDisplay = tasksToDisplay.filter(task => {
-                        const taskDate = task.createdAt.toDate().toISOString().split('T')[0];
-                        return taskDate === searchDateVal;
+                        if (task.createdAt && task.createdAt.toDate) {
+                            const taskDate = task.createdAt.toDate().toISOString().split('T')[0];
+                            return taskDate === searchDateVal;
+                        }
+                        return false;
                     });
                 }
                 
@@ -554,11 +561,13 @@
                 tableContainer.classList.remove('hidden');
                 
                 const groupedData = tasksToDisplay.reduce((acc, task) => {
-                    const dateKey = task.createdAt.toDate().toISOString().split('T')[0];
-                    if (!acc[dateKey]) {
-                        acc[dateKey] = [];
+                    if (task.createdAt && task.createdAt.toDate) {
+                        const dateKey = task.createdAt.toDate().toISOString().split('T')[0];
+                        if (!acc[dateKey]) {
+                            acc[dateKey] = [];
+                        }
+                        acc[dateKey].push(task);
                     }
-                    acc[dateKey].push(task);
                     return acc;
                 }, {});
 
@@ -578,6 +587,28 @@
                         row.addEventListener('mouseover', () => { row.style.backgroundColor = 'var(--hover-bg)'; });
                         row.addEventListener('mouseout', () => { row.style.backgroundColor = 'transparent'; });
 
+                        const descriptionHtml = `
+                            <div class="whitespace-pre-wrap">${task.description}</div>
+                            ${task.mediaLink ? `
+                                <a href="${task.mediaLink}" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-x-2 text-sm rounded-md p-2 font-semibold bg-blue-500 bg-opacity-10 text-blue-400 hover:bg-opacity-20 transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" />
+                                    </svg>
+                                    Посмотреть вложение
+                                </a>` : ''}
+                        `;
+
+                        const engineerResponseHtml = `
+                            <div class="whitespace-pre-wrap">${task.engineerResponse || '---'}</div>
+                             ${task.engineerMediaLink ? `
+                                <a href="${task.engineerMediaLink}" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-x-2 text-sm rounded-md p-2 font-semibold bg-blue-500 bg-opacity-10 text-blue-400 hover:bg-opacity-20 transition">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" />
+                                    </svg>
+                                    Посмотреть вложение
+                                </a>` : ''}
+                        `;
+
                         row.innerHTML = `
                             <td class="px-6 py-4 text-center">
                                 <input type="checkbox" data-id="${task.id}" class="custom-checkbox status-checkbox" ${task.isDone ? 'checked' : ''}>
@@ -585,8 +616,8 @@
                             <td class="px-6 py-4 text-sm"><span class="urgency-badge urgency-${task.urgency}">${task.urgency}</span></td>
                             <td class="px-6 py-4 text-sm">${task.author}</td>
                             <td class="px-6 py-4 text-sm text-center">${task.hours}</td>
-                            <td class="px-6 py-4 text-sm whitespace-pre-wrap">${task.description}</td>
-                            <td class="px-6 py-4 text-sm whitespace-pre-wrap">${task.engineerResponse || '---'}</td>
+                            <td class="px-6 py-4 text-sm align-top">${descriptionHtml}</td>
+                            <td class="px-6 py-4 text-sm align-top">${engineerResponseHtml}</td>
                             <td class="px-6 py-4 text-center align-middle text-sm">
                                 <div class="flex items-center justify-center gap-2">
                                     <button data-id="${task.id}" class="edit-btn p-1 hover:text-yellow-500" title="Редактировать">
@@ -610,8 +641,10 @@
                     urgency: document.getElementById('task-urgency').value,
                     hours: parseFloat(document.getElementById('task-hours').value),
                     description: document.getElementById('task-description').value,
+                    mediaLink: document.getElementById('task-media-link').value.trim() || "",
                     isDone: false,
                     engineerResponse: "",
+                    engineerMediaLink: "",
                     authorResponse: "",
                     createdAt: serverTimestamp()
                 };
@@ -642,7 +675,9 @@
                     author: "Краев",
                     hours: 1,
                     description: "В обратном осмосе, который находится под лестницей первой секции, отваливается контакт, из за чего не набирается вода в увлажнители.",
+                    mediaLink: "",
                     engineerResponse: "",
+                    engineerMediaLink: "",
                     authorResponse: ""
                 };
 
@@ -774,9 +809,17 @@
                             <label for="edit-task-description" class="block text-sm font-medium text-secondary">Описание задачи от автора</label>
                             <textarea id="edit-task-description" rows="3" class="mt-1 form-textarea" required>${data.description}</textarea>
                         </div>
+                        <div>
+                            <label for="edit-task-media-link" class="block text-sm font-medium text-secondary">Ссылка на фото/видео от автора</label>
+                            <input type="url" id="edit-task-media-link" class="mt-1 form-input" value="${data.mediaLink || ''}" placeholder="https://...">
+                        </div>
                          <div>
                             <label for="edit-task-engineer-response" class="block text-sm font-medium text-secondary">Ответ инженера</label>
                             <textarea id="edit-task-engineer-response" rows="3" class="mt-1 form-textarea">${data.engineerResponse || ''}</textarea>
+                        </div>
+                        <div>
+                            <label for="edit-engineer-media-link" class="block text-sm font-medium text-secondary">Ссылка на фото/видео от инженера</label>
+                            <input type="url" id="edit-engineer-media-link" class="mt-1 form-input" value="${data.engineerMediaLink || ''}" placeholder="https://...">
                         </div>
                          <div>
                             <label for="edit-task-author-response" class="block text-sm font-medium text-secondary">Ответ автора</label>
@@ -804,7 +847,9 @@
                     urgency: document.getElementById('edit-task-urgency').value,
                     hours: parseFloat(document.getElementById('edit-task-hours').value),
                     description: document.getElementById('edit-task-description').value,
+                    mediaLink: document.getElementById('edit-task-media-link').value.trim() || "",
                     engineerResponse: document.getElementById('edit-task-engineer-response').value,
+                    engineerMediaLink: document.getElementById('edit-engineer-media-link').value.trim() || "",
                     authorResponse: document.getElementById('edit-task-author-response').value,
                     isDone: document.getElementById('edit-task-isDone').checked
                 };
