@@ -387,8 +387,8 @@
                 authDomain: "remontrabotarazina.firebaseapp.com",
                 projectId: "remontrabotarazina",
                 storageBucket: "remontrabotarazina.appspot.com",
-                messagingSenderId: "YOUR_MESSAGING_SENDER_ID", // TODO: Replace with your actual sender ID
-                appId: "YOUR_APP_ID" // TODO: Replace with your actual app ID
+                messagingSenderId: "453060789113",
+                appId: "1:453060789113:web:cf6080ce9e4bf4a020a5a8"
             };
             
             // --- Initialize Firebase ---
@@ -507,9 +507,9 @@
             else themeToggle.checked = false;
             applyTheme();
             themeToggle.addEventListener('change', applyTheme);
-           
+            
             // #############################################
-            // #         REPAIR TASKS SECTION              #
+            // #           REPAIR TASKS SECTION            #
             // #############################################
             const tasksDataRef = collection(db, `artifacts/${appId}/public/data/repair_tasks`);
             const historyRef = collection(db, `artifacts/${appId}/public/data/repair_tasks_history`);
@@ -691,7 +691,7 @@
 
 
             // #############################################
-            // #       GENERAL & SHARED SECTION            #
+            // #        GENERAL & SHARED SECTION           #
             // #############################################
             
             function setupEventListeners() {
@@ -873,7 +873,7 @@
                     handleDeleteTask(id);
                 }
                 confirmModal.classList.add('hidden');
-                itemToDeleteContext = { id: null }; 
+                itemToEditContext = { id: null }; 
             }
 
             async function handleDeleteTask(docId) {
